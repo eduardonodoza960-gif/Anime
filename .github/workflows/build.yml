@@ -16,8 +16,22 @@ jobs:
           gradle-version: '8.12'
       - name: Extrair o zip
         run: unzip -o animeschool-mod-1.21.4.zip
+      - name: Usar espelho do Maven Central
+        run: |
+          cat > espelho.gradle <<'FIM'
+          def usarEspelho = { repo ->
+              if (repo instanceof MavenArtifactRepository && repo.url.toString().contains('repo.maven.apache.org')) {
+                  repo.url = 'https://maven-central.storage-download.googleapis.com/maven2/'
+              }
+          }
+          beforeSettings { s -> s.pluginManagement.repositories.all(usarEspelho) }
+          allprojects {
+              buildscript.repositories.all(usarEspelho)
+              repositories.all(usarEspelho)
+          }
+          FIM
       - name: Compilar
-        run: gradle build --no-daemon
+        run: gradle build --no-daemon --init-script ../espelho.gradle
         working-directory: animeschool
       - uses: actions/upload-artifact@v4
         with:
